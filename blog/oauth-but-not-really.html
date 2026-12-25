@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OAuth but not really · Angel Santoyo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Setting up SCIM with OAuth2 client credentials in Entra, getting a 400 back, and using a small PowerShell script to figure out why.">
+  <meta name="date" content="2026-12-25">
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script src="post.js"></script>
+  <script src="marked.js" defer></script>
+</head>
+<body>
+<noscript>This post needs JavaScript to load.</noscript>
+<script type="text/markdown" id="post">
+
+I've been doing some identity stuff lately, which includes setting up SCIM so SaaS apps can create and remove users on their own. Your identity provider (Entra ID in my case) calls the vendor's API and says "add this person" or "this person left, turn them off." Before any of that can happen, Entra has to log in to the API.
+
+I ran into one where that login didn't work the way either side expected, and figuring out why was a good refresher on what OAuth2 actually is.
+
+## How it started
+
+The SCIM side was fine. I could generate credentials, hit the endpoint, and pull users back. The problem was that the token expired after about 24 hours, and pasting a new one into Entra every day isn't really automation.
+
+So I asked for a longer lived token. They weren't keen on it, because a leaked token that lasts a year is a security risk. Fair enough, I'd probably say the same.
+
+Then they suggested the OAuth2 client credentials option in Entra. You give Entra a client ID and secret, and it goes and gets a new token whenever it needs one. I'd actually told them earlier that Entra only took a static token, so that one was on me. It was a better idea than what I was asking for.
+
+I set it up, hit test connection, and got this.
+
+```text
+400 Bad Request: invalid request body
+```
+
+## What a real request looks like
+
+Client credentials is the simplest OAuth2 flow, because there's no user and no login page. One system asks another for a token.
+
+```http
+POST /token HTTP/1.1
+Host: auth.example.com
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=<id>&client_secret=<secret>
+```
+
+The spec ([RFC 6749](https://datatracker.ietf.org/doc/html/rfc6749)) decides the field names and the format. That's the whole reason to have a standard. Entra has never heard of your app, but it doesn't need to, because everybody agreed on what the request looks like.
+
+Then I read the vendor's API spec. Their endpoint wanted JSON, with its own field names and no `grant_type`.
+
+There's nothing wrong with that as an API. You send it an ID, you get a token back, and plenty of people use it with a script. It has the same general idea as OAuth2, but Entra only knows how to send the standard version, so the two can't talk to each other.
+
+## Proving it
+
+A screenshot of the Entra error doesn't tell anybody much, since it could just as easily be something I set up wrong. I wanted to take Entra out of it, so I wrote [a PowerShell script](https://github.com/anguzz/powershell/blob/main/utilities/Test-OAuth2ClientCredentialsFormats.ps1) that sends the same credentials to the same endpoint and only changes the shape of the request.
+
+| Test | Request                             | Result                    |
+|------|-------------------------------------|---------------------------|
+| 1    | The vendor's own JSON format        | Worked, got a token       |
+| 2    | Standard OAuth2, form encoded       | 400, invalid request body |
+| 3    | Same as 2, plus a Basic auth header | 400, invalid request body |
+
+Test 1 matters more than it looks. It shows the credentials are good, the endpoint is up, and nothing on the network is in the way. Once that passes, the format is the main thing left to look at in test 2.
+
+Test 3 is there because I'd seen Entra send the credentials in both places at once. The spec says a client shouldn't do that, so I wanted to know if that was the real cause. It wasn't, since test 2 failed without it.
+
+If I ran it again I'd add a fourth test with only the Basic header and nothing but `grant_type` in the body. The spec says servers have to support that one, so it closes the last loophole. With an endpoint that only reads its own JSON I'd expect the same 400, but I'd rather show it than assume it.
+
+## So what happened
+
+I sent over the results and it went to their engineering team. One option was a small service in the middle that speaks OAuth2 to Entra and their format to them. That works, but it's one more thing to run and secure just to translate a login request. The other was leaving the current endpoint alone and adding a second one that follows the spec, so nobody already using it gets broken. That one went in as product feedback.
+
+## What I took from it
+
+Support is probably going off a script or the docs unless you show them otherwise, and I don't blame them. They can't know every identity provider. "It doesn't work" doesn't give them much to pass along, but three requests with three results is something an engineer can look at and run themselves.
+
+"We support OAuth2" can also mean a few different things, so here's what I try to do now when I set one of these up.
+
+- Ask which grant type they support and get an example request.
+- Look for `grant_type` in their API docs. If it's not there, it's probably their own format.
+- Send the request myself, outside of the identity provider.
+- Change one thing at a time, and always include a test that should work.
+
+I knew what client credentials was going in, but I hadn't had to pull the request apart like that before. The script is pretty generic, so I'll probably reuse it on the next one.
+
+</script>
+</body>
+</html>

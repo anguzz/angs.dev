@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog · Angel Santoyo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="random stuff">
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    // Set theme before first paint: saved choice, else OS preference.
+    try {
+      var t = localStorage.getItem('theme');
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) {}
+  </script>
+  <script src="../main.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../index.html">Angel Santoyo</a>
+    <nav aria-label="Main">
+      <a href="../blog/index.html" aria-current="page">Blog</a>
+      <a href="../links.html">Cool Links</a>
+      <a href="../music.html">Music Journal</a>
+      <button class="theme-btn" type="button" aria-label="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+        <svg class="sun" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <h1 class="page-title">Blog</h1>
+    <p class="subtitle">I write about random stuff here.</p>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search posts…" aria-label="Search posts">
+      <span id="count" class="count" aria-live="polite"></span>
+    </div>
+    <!-- To add a post: copy template.html in this folder and write it in Markdown, then copy an <li> below (newest first).
+         Keep the ../blog/ prefix on links: this page is served at /blog, with no trailing slash. -->
+    <ul class="cards" data-filter>
+      <li>
+        <h3><a href="../blog/email-stuff.html">Some email stuff</a></h3>
+        <p>A phishing email with an SVG attached caught my attention, so I took it apart to see what it did and why every copy had a different hash.</p>
+        <span class="tag"><time datetime="2026-12-25">Dec 25, 2026</time> · 5 min read</span>
+      </li>
+      <li>
+        <h3><a href="../blog/oauth-but-not-really.html">OAuth but not really</a></h3>
+        <p>Setting up SCIM with OAuth2 client credentials in Entra, getting a 400 back, and using a small PowerShell script to figure out why.</p>
+        <span class="tag"><time datetime="2026-12-25">Dec 25, 2026</time> · 4 min read</span>
+      </li>
+      <li>
+        <h3><a href="../blog/ai-agent-deception.html">Deception against AI hacking agents notes</a></h3>
+        <p>Notes on trapping AI hacking agents with honeypots and tarpits: the Mantis paper, what else I found, and how the hacker bot can get hacked too.</p>
+        <span class="tag"><time datetime="2026-12-25">Dec 25, 2026</time> · 5 min read</span>
+      </li>
+      <li>
+        <h3><a href="../blog/endpoint.html">But it Worked on My Machine? (and 4999 Others)</a></h3>
+        <p>I've been working in an endpoint engineer/admin position for half a year now. I had a great mentor who helped me understand how to think like an endpoint engineer, but I’ve also spent a lot of time reading through endpoint…</p>
+        <span class="tag"><time datetime="2025-06-25">Jun 25, 2025</time> · 13 min read</span>
+      </li>
+      <li>
+        <h3><a href="../blog/aslr.html">Address Space Layout Randomization(ASLR) A technique I found pretty cool!</a></h3>
+        <p>I never really considered where applications load resources when executed and how this could be targeted for attack if they were loaded into the same address each time. So, when I read about ASLR I thought it was very cool and I…</p>
+        <span class="tag"><time datetime="2023-07-03">Jul 3, 2023</time> · 2 min read</span>
+      </li>
+    </ul>
+    <p id="empty" class="empty" hidden>No posts match.</p>
+  </main>
+</div>
+<footer id="year">2026</footer>
+</body>
+</html>

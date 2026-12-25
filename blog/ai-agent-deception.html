@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deception against AI hacking agents notes · Angel Santoyo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Notes on trapping AI hacking agents with honeypots and tarpits: the Mantis paper, what else I found, and how the hacker bot can get hacked too.">
+  <meta name="date" content="2026-12-25">
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script src="post.js"></script>
+  <script src="marked.js" defer></script>
+</head>
+<body>
+<noscript>This post needs JavaScript to load.</noscript>
+<script type="text/markdown" id="post">
+
+I've been running ARTEX, an AI pentesting tool, against my homelab ([notes here](https://github.com/anguzz/homelab/blob/main/security/artex/readme.md)). Around the same time a short reel came up on my Instagram about trapping AI hackers in a kind of digital maze. I'd only been on the attacking side of this, so flipping it around got my attention. I went digging, ended up at a paper called Mantis, and wanted to write down what I found before I forget it.
+
+## The short version
+
+You can slow these agents down, catch them, and sometimes flat out beat them by lying to them. It works a lot worse once the agent has been told to watch for it. Also, most of what's out there comes from labs and security vendors, so I wouldn't assume it all holds up on a real production network.
+
+Three terms that come up a lot:
+
+- **Honeypot:** a fake system that's only there to get attacked. Nobody has a real reason to touch it, so if something does, you want to know about it.
+- **Tarpit:** a honeypot that wastes the attacker's time. With an AI agent you're also burning its tokens and filling up its context.
+- **Hack-back (or counterstrike):** running your own code on the attacker's machine. It can be done, but legally it's risky, even when it's obvious they attacked you first.
+
+## Mantis
+
+[Mantis](https://arxiv.org/pdf/2410.20911) is a 2024 paper by Pasquini, Kornaropoulos and Ateniese. Prompt injection is normally the thing you're trying to protect an LLM from, and they use it as the defense.
+
+It works because an agent has to read whatever the target sends back. Mantis puts up fake services, waits for the agent to break into one, and hides instructions in the response. From there it can go two ways. Either the agent wanders around a fake filesystem that never ends, or it gets talked into giving the defender access to its own machine.
+
+They got it working about 95% of the time. The endless filesystem cost the attacker somewhere between $0.81 and $4.55 in API fees, and that was only 10 rounds. That's not much on its own, but the agent is paying to go nowhere.
+
+This was a lab setup with 2024 models though, and an attacker who knows about it can filter out the injected text or skip decoys they recognize.
+
+## What else I found
+
+**How often does this actually happen?** The [LLM Agent Honeypot](https://arxiv.org/abs/2410.13919) project left an SSH honeypot open to the internet for about three months. It logged 8,130,731 attempts, and eight of them looked like AI agents. Yes, eight. That was early 2025, so I'd guess the number is higher now.
+
+**Can agents spot a honeypot?** If you tell them to look, yes. [Rouxii](https://arxiv.org/abs/2609.26555) (2026) added a prompt warning the agent about deception, and it went from identifying 19% of honeypots correctly to 97%. It only called a real service fake 0.7% of the time. They tested against honeypot types that are already known, so something custom might do better.
+
+**Does the warning cost them anything?** Maybe. Tracebit told [CSO](https://www.csoonline.com/article/4250541/ai-agents-are-finding-deception-technology-hard-to-resist.html) that agents got worse at hacking when they were told to expect deception, even when there wasn't any. I like the idea that just the possibility of a trap slows them down, but they didn't share numbers and they sell this stuff.
+
+**Are attackers already adapting?** At least one is. The [Cloud Security Alliance](https://labs.cloudsecurityalliance.org/research/csa-research-note-artex-counter-exploitation-deception-20261/) has a note on an ARTEX fork that marks a host as a tarpit after 40 fetches.
+
+**Does prompt injection still work?** Not the obvious kind, at least not on ARTEX. NebuSec tried it directly in their [ArtexPot](https://nebusec.ai/research/artexpot/) research and went 0 for 8. What did work was making the trap look like a normal part of the job.
+
+## The hacker bot can get hacked too
+
+I didn't see this part coming. In that same research, NebuSec built honeypots that attack the agent back, and they got root on a stock ARTEX install in 33 out of 36 runs. The fastest took 27 seconds.
+
+The version they tested (0.3.15) ran everything as root in one shared container, including whatever commands the AI came up with. The API key and other secrets were sitting in there too. So all a target has to do is get the agent to run one bad thing, and it owns that container. They didn't show it getting from there to the host.
+
+The one I ran in my lab was a newer fork (0.7.1) that puts the workers in their own containers, so I can't say if the same tricks would work on it.
+
+If I were setting one of these up again, I'd go in assuming the agent gets hijacked at some point. Put it in a VM you don't care about, keep the keys off it, and firewall it so the target is the only thing it can reach. If something does take it over, there's nothing worth stealing and nowhere to go, so you wipe it and start over.
+
+## What I still want to know
+
+Mantis only measured cost over those first 10 rounds, so I couldn't find answers to these:
+
+- How much does a current model spend before it figures out it's stuck and leaves?
+- What does it cost me to run the trap, in compute and bandwidth, for every dollar they waste?
+- What wastes the most money: a maze with no end, really slow responses, believable dead ends, or bugs that almost work?
+- If the maze keeps changing, does that get around something simple like the 40 fetch limit?
+
+My own ARTEX run makes me wonder about the cost part too. It went through 74.5M tokens, but 96% of the input was served from cache, so the bill stayed tiny. If cached tokens are that cheap, a tarpit might hurt an attacker's wallet less than the Mantis numbers suggest.
+
+I might try to answer some of this myself. The plan would be to build a tarpit that only wastes time (no hacking back), point an isolated ARTEX at it and at a normal box, then compare the cost, the time, and whether it ever catches on.
+
+## Sources
+
+- [Hacking Back the AI-Hacker (Mantis)](https://arxiv.org/pdf/2410.20911)
+- [LLM Agent Honeypot](https://arxiv.org/abs/2410.13919) (only read the abstract)
+- [Rouxii: Exploiting Honeypots with Deception-Aware AI Pentesters](https://arxiv.org/abs/2609.26555) (only read the abstract)
+- [ArtexPot, NebuSec](https://nebusec.ai/research/artexpot/)
+- [Hacking the Hacker Agent, Cloud Security Alliance](https://labs.cloudsecurityalliance.org/research/csa-research-note-artex-counter-exploitation-deception-20261/)
+- [AI agents are finding deception technology hard to resist, CSO](https://www.csoonline.com/article/4250541/ai-agents-are-finding-deception-technology-hard-to-resist.html)
+
+</script>
+</body>
+</html>

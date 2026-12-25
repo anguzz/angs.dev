@@ -48,12 +48,13 @@ img { max-width: 100%; }
 /* header */
 header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0 2rem; flex-wrap: wrap; }
 .brand { font-weight: 700; font-size: 1.4rem; text-decoration: none; }
-nav { display: flex; align-items: center; gap: .5rem; }
+nav { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 nav a {
   padding: .35rem 1rem; border: 2px solid var(--accent); border-radius: 999px;
   color: var(--heading); text-decoration: none; font-size: .875rem; font-weight: 500;
 }
 nav a:hover, nav a[aria-current="page"] { background: var(--accent); color: var(--surface); }
+@media (max-width: 640px) { nav { gap: .35rem; } nav a { padding: .35rem .65rem; } }
 .theme-btn {
   background: none; border: 0; padding: .35rem; cursor: pointer; color: var(--muted);
   display: grid; place-items: center;
@@ -104,5 +105,27 @@ nav a:hover, nav a[aria-current="page"] { background: var(--accent); color: var(
 .cards p { margin: .2rem 0; }
 .tag { font-size: .75rem; color: var(--muted); }
 .empty { color: var(--muted); }
+
+/* blog posts */
+.post { max-width: 46rem; overflow-wrap: break-word; }
+.post .back { margin: 0 0 1rem; font-size: .875rem; }
+.post .back a { text-decoration: none; }
+.post h2 { font-size: 1.4rem; margin: 2rem 0 .5rem; }
+.post h3 { font-size: 1.15rem; margin: 1.5rem 0 .4rem; }
+.post h4, .post h5 { color: var(--heading); font-size: 1rem; margin: 1.25rem 0 .3rem; }
+.post p, .post ul { margin: .75rem 0; }
+.post .subtitle { margin: .25rem 0 1.5rem; }
+.post li > p { margin: .3rem 0; }
+.post ul { padding-left: 1.4rem; }
+.post strong { color: var(--heading); }
+.post code { font: .875em/1.5 ui-monospace, Consolas, Menlo, monospace; background: var(--card); color: var(--heading); border-radius: .3rem; padding: .1rem .3rem; }
+.post pre { background: var(--card); border: 1px solid var(--border); border-radius: .6rem; padding: .9rem 1rem; overflow-x: auto; }
+.post pre code { background: none; padding: 0; }
+.post table { display: block; overflow-x: auto; border-collapse: collapse; font-size: .9rem; margin: 1rem 0; }
+.post th, .post td { border: 1px solid var(--border); padding: .4rem .7rem; text-align: left; }
+.post th { color: var(--heading); background: var(--card); }
+.toc { border: 1px solid var(--border); border-radius: .6rem; padding: .6rem 1rem; font-size: .9rem; }
+.toc summary { cursor: pointer; color: var(--heading); font-weight: 500; }
+.toc ul { margin: .5rem 0 0; }
 
 footer { text-align: center; font-size: .85rem; color: var(--muted); padding: 1.5rem 0; }
